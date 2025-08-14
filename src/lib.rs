@@ -45,7 +45,11 @@ pub enum Mode {
 
 impl<const H: usize> PLIC<H> {
     /// Create a new PLIC instance.
-    pub fn new(base_addr: usize, privileges: [u8; H]) -> Self {
+    ///
+    /// # Safety
+    ///
+    /// The caller must ensure that the address points to a PLIC.
+    pub const unsafe fn new(base_addr: usize, privileges: [u8; H]) -> Self {
         Self {
             base_addr,
             privileges,
@@ -89,7 +93,7 @@ impl<const H: usize> PLIC<H> {
         let bit = (irq % 32) as usize;
         let addr = self.base_addr + PENDING_OFFSET + index * 4;
         let val = read(addr as *const u32);
-        return (val & (1 << bit)) != 0;
+        (val & (1 << bit)) != 0
     }
 
     /// set the priority of the interrupt
@@ -136,7 +140,7 @@ impl<const H: usize> PLIC<H> {
         let contexts = self.privileges[..hart as usize]
             .iter()
             .map(|x| *x as usize)
-            .fold(0, |acc, x| acc + x);
+            .sum::<usize>();
         let res = contexts + mode as usize;
         assert!(res < MAX_CONTEXT);
         res
